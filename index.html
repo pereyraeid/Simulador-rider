@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Simulador Rider - PedidosYa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:ital,wght@0,800;1,800;1,900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --py-pink: #fa0050;
+      --py-pink-dark: #d90045;
+      --py-shadow: #9e0032;
+      --green: #06d6a0;
+      --green-dark: #049a73;
+      --orange: #ff9f1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Fredoka', sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background: #1b1d2a;
+      color: #3d1020;
+    }
+
+    .app-container {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    canvas#cityCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Superior */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #ffd1df;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #4a1525;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.money {
+      background: #fff9e6;
+      border-color: #ffd166;
+      color: #7a5200;
+    }
+
+    .pill.timer-crit {
+      background: #fa0050;
+      border-color: #ffffff;
+      color: #ffffff;
+      animation: pulseAnim 0.5s infinite alternate;
+    }
+
+    @keyframes pulseAnim {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #ffd1df;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .garage-btn {
+      background: linear-gradient(180deg, var(--py-pink) 0%, var(--py-pink-dark) 100%);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* Barra de Nafta + Mochila */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 255px;
+    }
+
+    .fuel-box {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #ffd1df;
+      border-radius: 999px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .fuel-track {
+      flex: 1;
+      height: 7px;
+      background: #ffe0ea;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fuel-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #06d6a0 0%, #38ef7d 100%);
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    .fuel-fill.low {
+      background: linear-gradient(90deg, #fa0050 0%, #ff9f1c 100%);
+    }
+
+    /* Panel App de Rider (Abajo) */
+    .rider-app-dock {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    /* Tarjeta de Nuevo Pedido Entrante */
+    .incoming-offer {
+      pointer-events: auto;
+      background: #ffffff;
+      border: 3px solid var(--py-pink);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      animation: slideUp 0.25s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .offer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--py-pink-dark);
+    }
+
+    .offer-route {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #3d1020;
+      line-height: 1.3;
+    }
+
+    .offer-sub {
+      font-size: 0.76rem;
+      color: #7a2843;
+      font-weight: 600;
+    }
+
+    .offer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-accept {
+      flex: 1;
+      background: linear-gradient(180deg, #06d6a0 0%, #049a73 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #037557;
+    }
+
+    .btn-accept:active { transform: translateY(2px); }
+
+    .btn-skip {
+      background: #fff0f4;
+      color: #8c2645;
+      border: 1.5px solid #ffc2d4;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Tarjeta de Pedido en Curso */
+    .active-trip-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 2.5px solid #ffd1df;
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .active-trip-card.step-pickup { border-color: var(--orange); }
+    .active-trip-card.step-dropoff { border-color: var(--green); }
+
+    .trip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .step-badge.pickup { background: var(--orange); }
+    .step-badge.dropoff { background: var(--green-dark); }
+
+    .trip-main-text {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #3d1020;
+    }
+
+    .trip-sub-text {
+      font-size: 0.75rem;
+      color: #7a2843;
+      font-weight: 600;
+    }
+
+    .handoff-bar {
+      width: 100%;
+      height: 8px;
+      background: #ffe0ea;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .handoff-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--py-pink) 0%, #06d6a0 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Modales */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 18, 0.75);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 20px 18px;
+      width: 100%;
+      max-width: 375px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      text-align: center;
+      border: 3px solid #ffd1df;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-emoji { font-size: 2.5rem; margin-bottom: 4px; }
+    .modal-title { font-size: 1.38rem; font-weight: 700; color: var(--py-pink); margin-bottom: 6px; }
+    .modal-text { font-size: 0.86rem; color: #6d1d36; margin-bottom: 14px; line-height: 1.48; }
+
+    .wallet-banner {
+      background: #fff9e6;
+      border: 2px solid #ffd166;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #7a5200;
+      margin-bottom: 12px;
+    }
+
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .upgrade-card {
+      background: #fff7fa;
+      border: 2px solid #ffd1df;
+      border-radius: 15px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upg-name { font-size: 0.88rem; font-weight: 700; color: #4a1525; }
+    .upg-desc { font-size: 0.72rem; color: #8c2645; }
+
+    .upg-btn {
+      background: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #037557;
+      white-space: nowrap;
+    }
+
+    .upg-btn:disabled {
+      background: #ced4da;
+      box-shadow: 0 3px 0 #adb5bd;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--py-pink) 0%, var(--py-pink-dark) 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 22px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--py-shadow);
+      width: 100%;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--py-shadow);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <canvas id="cityCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <div class="hud-top">
+      <div class="hud-row">
+        <div class="hud-pills">
+          <span class="pill money">💵 $<span id="moneyVal">0</span></span>
+          <span class="pill" id="timerPill">⏱ <span id="timeVal">110</span>s</span>
+          <span class="pill">📦 <span id="deliveredVal">0</span></span>
+          <span class="pill">⭐ <span id="ratingVal">4.8</span></span>
+        </div>
+        <div class="hud-actions">
+          <button class="garage-btn" id="openGarageBtn" type="button">🔧 Taller</button>
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="Sonido">🔊</button>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="fuel-box">
+          <span>⛽</span>
+          <div class="fuel-track">
+            <div class="fuel-fill" id="fuelFill"></div>
+          </div>
+          <span id="fuelPctText">100%</span>
+        </div>
+        <div class="pill" id="bagPill">🎒 0/1</div>
+      </div>
+    </div>
+
+    <!-- App del Rider (Ofertas y Pasos en Vivo) -->
+    <div class="rider-app-dock" id="riderAppDock"></div>
+  </div>
+
+  <!-- Modal de Inicio -->
+  <div class="modal-overlay active" id="startModal">
+    <div class="modal-card">
+      <div class="modal-emoji">🛵🍔📲</div>
+      <h2 class="modal-title">SIMULADOR RIDER · PEDIDOSYA</h2>
+      <p class="modal-text">
+        1. <strong>Acepta el pedido</strong> que entra en tu app de Rider.<br>
+        2. Conduce deslizando el dedo hasta el <strong>Restaurante</strong> (flecha naranja) para que el encargado te entregue la bolsa.<br>
+        3. Lleva el pedido hasta la puerta del <strong>Usuario</strong> (flecha verde) y recibe tu pago y calificación.
+      </p>
+      <button class="btn-primary" id="startShiftBtn">¡CONECTARME COMO RIDER!</button>
+    </div>
+  </div>
+
+  <!-- Modal Taller de Mejoras -->
+  <div class="modal-overlay" id="garageModal">
+    <div class="modal-card">
+      <div class="modal-emoji">🔧🏍️⚡</div>
+      <h2 class="modal-title">TALLER Y EQUIPAMIENTO</h2>
+      <div class="wallet-banner">Saldo acumulado: 💵 $<span id="garageMoneyVal">0</span></div>
+      <div class="upgrade-list" id="upgradeList"></div>
+      <button class="btn-primary" id="closeGarageBtn">VOLVER A REPARTIR</button>
+    </div>
+  </div>
+
+  <!-- Modal Fin de Turno -->
+  <div class="modal-overlay" id="shiftOverModal">
+    <div class="modal-card">
+      <div class="modal-emoji">🏁💵</div>
+      <h2 class="modal-title">¡JORNADA FINALIZADA!</h2>
+      <p class="modal-text" id="shiftSummaryText"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-primary" id="shiftGarageBtn" style="background:linear-gradient(180deg,#06d6a0,#049a73); box-shadow:0 5px 0 #037557;">
+          🔧 MEJORAR MOTO EN EL TALLER
+        </button>
+        <button class="btn-primary" id="newShiftBtn">NUEVO TURNO</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cityCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const moneyValEl = document.getElementById('moneyVal');
+    const timeValEl = document.getElementById('timeVal');
+    const timerPillEl = document.getElementById('timerPill');
+    const deliveredValEl = document.getElementById('deliveredVal');
+    const ratingValEl = document.getElementById('ratingVal');
+    const fuelFillEl = document.getElementById('fuelFill');
+    const fuelPctTextEl = document.getElementById('fuelPctText');
+    const bagPillEl = document.getElementById('bagPill');
+    const riderAppDockEl = document.getElementById('riderAppDock');
+
+    // Progreso guardado en localStorage
+    const SAVE_KEY = 'py_simulador_rider_20_v1';
+    let saveData = {
+      money: 45,
+      rating: 4.8,
+      totalDeliveries: 0,
+      upgrades: {
+        engine: 1,   // 1..5: velocidad moto
+        tank: 1,     // 1..5: rendimiento de nafta
+        bag: 1,      // 1..4: Lv2 desbloquea mochila doble (2 pedidos) + más propina
+        fastPass: 1  // 1..4: retiro más rápido en restaurantes + más tiempo bonus
+      }
+    };
+
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        saveData = {
+          money: Number(parsed.money ?? 45),
+          rating: Number(parsed.rating ?? 4.8),
+          totalDeliveries: Number(parsed.totalDeliveries ?? 0),
+          upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) }
+        };
+      }
+    } catch (e) {}
+
+    function persistSave() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // MAPA DE CIUDAD 3000 x 3000 (5 Avenidas H x 5 Avenidas V = 16 Manzanas)
+    // =========================================================================
+    const WORLD_SIZE = 3000;
+    const ROADS = [300, 900, 1500, 2100, 2700];
+    const ROAD_HALF = 68;
+
+    const BLOCK_RANGES = [
+      { min: 390, max: 810 },
+      { min: 990, max: 1410 },
+      { min: 1590, max: 2010 },
+      { min: 2190, max: 2610 }
+    ];
+
+    const BLOCK_COLORS = [
+      '#f4a261', '#90be6d', '#a8dadc', '#f8edeb',
+      '#cdb4db', '#ffd166', '#bde0fe', '#ffc8dd',
+      '#e9c46a', '#90be6d', '#a2d2ff', '#ffafcc',
+      '#f4a261', '#bde0fe', '#cdb4db', '#90be6d'
+    ];
+
+    const CITY_BLOCKS = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const idx = r * 4 + c;
+        CITY_BLOCKS.push({
+          idx,
+          row: r,
+          col: c,
+          x: BLOCK_RANGES[c].min,
+          y: BLOCK_RANGES[r].min,
+          w: BLOCK_RANGES[c].max - BLOCK_RANGES[c].min,
+          h: BLOCK_RANGES[r].max - BLOCK_RANGES[r].min,
+          color: BLOCK_COLORS[idx],
+          isPark: idx === 1 || idx === 9 || idx === 15
+        });
+      }
+    }
+
+    // Función auxiliar para ubicar locales y casas exactamente frente a una calle
+    function getBlockSlot(blockIdx, side, offset = 0) {
+      const b = CITY_BLOCKS[blockIdx];
+      const cx = b.x + b.w / 2 + offset;
+      const cy = b.y + b.h / 2 + offset;
+      if (side === 'top')    return { x: cx, y: b.y - 36, storeX: cx, storeY: b.y - 6, side };
+      if (side === 'bottom') return { x: cx, y: b.y + b.h + 36, storeX: cx, storeY: b.y + b.h + 6, side };
+      if (side === 'left')   return { x: b.x - 36, y: cy, storeX: b.x - 6, storeY: cy, side };
+      return                        { x: b.x + b.w + 36, y: cy, storeX: b.x + b.w + 6, storeY: cy, side };
+    }
+
+    // 20 RESTAURANTES MÁS CONOCIDOS
+    const RESTAURANT_DEFS = [
+      { id: 0,  name: "McDonald's",        emoji: '🍔', color: '#da291c', accent: '#ffc72c', menu: 'Big Mac + Papas Grandes',        slot: [5, 'top', -70] },
+      { id: 1,  name: 'Burger King',       emoji: '👑', color: '#d62300', accent: '#f5ebdc', menu: 'Whopper Doble + Aros',           slot: [5, 'bottom', 70] },
+      { id: 2,  name: 'KFC',               emoji: '🍗', color: '#e4002b', accent: '#ffffff', menu: 'Bucket Crispy 8 Piezas',         slot: [6, 'top', -70] },
+      { id: 3,  name: 'Subway',            emoji: '🥪', color: '#008c15', accent: '#ffc600', menu: 'Sub Italiano BMT 30cm',          slot: [6, 'bottom', 70] },
+      { id: 4,  name: 'Pizza Hut',         emoji: '🍕', color: '#ee3124', accent: '#ffffff', menu: 'Pizza Pepperoni Pan',            slot: [9, 'top', -70] },
+      { id: 5,  name: "Domino's Pizza",    emoji: '🍕', color: '#006491', accent: '#e31837', menu: 'Pizza 4 Quesos + Canelitas',     slot: [10, 'top', 70] },
+      { id: 6,  name: "Papa John's",       emoji: '🍕', color: '#007a33', accent: '#ce1126', menu: 'Pizza Suprema + Salsa Ajo',      slot: [0, 'bottom', 0] },
+      { id: 7,  name: 'Starbucks',         emoji: '☕', color: '#00704a', accent: '#ffffff', menu: 'Caramel Macchiato + Muffin',     slot: [2, 'bottom', 0] },
+      { id: 8,  name: "Dunkin'",           emoji: '🍩', color: '#ff671f', accent: '#da1884', menu: 'Caja 6 Donas Surtidas',          slot: [3, 'left', 0] },
+      { id: 9,  name: 'Taco Bell',         emoji: '🌮', color: '#702082', accent: '#ffffff', menu: 'Combo 3 Tacos + Nachos',         slot: [4, 'right', 0] },
+      { id: 10, name: "Wendy's",           emoji: '🍔', color: '#e2231a', accent: '#89d3e8', menu: 'Baconator Doble + Frosty',       slot: [7, 'left', 0] },
+      { id: 11, name: 'Little Caesars',    emoji: '🍕', color: '#ff6900', accent: '#ffffff', menu: 'Hot-N-Ready Pepperoni',          slot: [8, 'right', 0] },
+      { id: 12, name: 'Popeyes',           emoji: '🍗', color: '#f26522', accent: '#ffffff', menu: 'Sándwich Cajun Picante',         slot: [11, 'left', 0] },
+      { id: 13, name: 'Krispy Kreme',      emoji: '🍩', color: '#0b6623', accent: '#d0103a', menu: 'Docena Glaseada Original',       slot: [12, 'top', 0] },
+      { id: 14, name: 'Hard Rock Cafe',    emoji: '🎸', color: '#3b2314', accent: '#f5a623', menu: 'Original Legendary Burger',      slot: [13, 'top', 0] },
+      { id: 15, name: 'TGI Fridays',       emoji: '🍖', color: '#c8102e', accent: '#ffffff', menu: 'Costillas BBQ + Alitas',         slot: [14, 'top', 0] },
+      { id: 16, name: 'Pollos Copacabana', emoji: '🍗', color: '#e63946', accent: '#ffd166', menu: 'Combo Copacabana + Llajua',      slot: [5, 'left', 0] },
+      { id: 17, name: 'Toby',              emoji: '🍔', color: '#d90429', accent: '#ffb703', menu: 'Hamburguesa Toby Doble',         slot: [6, 'right', 0] },
+      { id: 18, name: 'Hot Burger',        emoji: '🍔', color: '#f77f00', accent: '#ffffff', menu: 'Mega Hot Burger Especial',       slot: [10, 'bottom', -70] },
+      { id: 19, name: 'PedidosYa Market',  emoji: '🛍️', color: '#fa0050', accent: '#ffffff', menu: 'Compra Súper Express (6 items)', slot: [5, 'right', 0] }
+    ];
+
+    const RESTAURANTS = RESTAURANT_DEFS.map(r => {
+      const pos = getBlockSlot(r.slot[0], r.slot[1], r.slot[2]);
+      return { ...r, ...pos };
+    });
+
+    // 16 CASAS / DEPARTAMENTOS DE USUARIOS EN DISTINTOS BARRIOS
+    const CUSTOMER_SPOTS = [
+      { id: 0,  user: 'Camila',    barrio: 'Equipetrol Norte',    slot: [0, 'top', 0] },
+      { id: 1,  user: 'Mateo',     barrio: 'Av. San Martín',      slot: [1, 'top', 0] },
+      { id: 2,  user: 'Sofía',     barrio: 'Las Palmas',          slot: [2, 'top', 0] },
+      { id: 3,  user: 'Lucas',     barrio: 'Urbarí Centro',       slot: [3, 'top', 0] },
+      { id: 4,  user: 'Valentina', barrio: 'Barrio Hamacas',      slot: [4, 'top', 0] },
+      { id: 5,  user: 'Diego',     barrio: 'Condominio Sol',      slot: [7, 'top', 0] },
+      { id: 6,  user: 'Martina',   barrio: 'Av. Cristo Redentor', slot: [8, 'top', 0] },
+      { id: 7,  user: 'Joaquín',   barrio: 'Calle Libertad',      slot: [11, 'top', 0] },
+      { id: 8,  user: 'Lucía',     barrio: 'Barrio Sirari',       slot: [12, 'bottom', 0] },
+      { id: 9,  user: 'Nicolás',   barrio: 'Av. Busch',           slot: [13, 'bottom', 0] },
+      { id: 10, user: 'Elena',     barrio: 'Residencial Jardín',  slot: [14, 'bottom', 0] },
+      { id: 11, user: 'Tomás',     barrio: 'Costanera Sur',       slot: [15, 'bottom', 0] },
+      { id: 12, user: 'Valeria',   barrio: 'Torres del Parque',   slot: [1, 'bottom', 0] },
+      { id: 13, user: 'Sebastián', barrio: 'Plaza Principal',     slot: [9, 'bottom', 0] },
+      { id: 14, user: 'Antonella', barrio: 'Barrio Los Pinos',    slot: [3, 'right', 0] },
+      { id: 15, user: 'Gabriel',   barrio: 'Av. Beni',            slot: [12, 'left', 0] }
+    ].map(c => {
+      const pos = getBlockSlot(c.slot[0], c.slot[1], c.slot[2]);
+      return { ...c, ...pos };
+    });
+
+    // 2 Gasolineras y 1 Taller en la ciudad
+    const GAS_STATIONS = [
+      { ...getBlockSlot(4, 'bottom', 0), label: 'Gasolinera Oeste' },
+      { ...getBlockSlot(11, 'bottom', 0), label: 'Gasolinera Este' }
+    ];
+    const GARAGE_SPOT = { ...getBlockSlot(15, 'left', 0), label: 'Taller Rider' };
+
+    // Estado del turno
+    let isShiftRunning = false;
+    let isPaused = false;
+    let soundEnabled = true;
+
+    let shiftTimeLeft = 110;
+    let shiftDeliveries = 0;
+    let shiftEarned = 0;
+
+    // Pedidos:
+    // incomingOffer: { id, restaurant, customer, pay, timeLeft, offerTimeout } | null
+    // activeOrders: [{ id, restaurant, customer, pay, status: 'to_restaurant'|'picking_up'|'to_customer'|'handing_over', handoffProgress: 0 }]
+    let incomingOffer = null;
+    let activeOrders = [];
+    let nextOrderNum = 1;
+
+    // Rider en Moto
+    const bike = {
+      x: 1500,
+      y: 900,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      fuel: 100,
+      stunTimer: 0,
+      refuelCooldown: 0
+    };
+
+    let trafficCars = [];
+    let particles = [];
+    let floatingTexts = [];
+    let trafficLightTimer = 0;
+
+    // Joystick táctil + teclado
+    const joy = { active: false, touchId: null, startX: 0, startY: 0, curX: 0, curY: 0, dx: 0, dy: 0 };
+    const keys = {};
+    let lastTime = 0;
+
+    // Audio Web API
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.1, delay = 0, vol = 0.13) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playNewOrderPing() {
+      playTone(880, 'sine', 0.1, 0, 0.14);
+      playTone(1174.66, 'sine', 0.16, 0.09, 0.14);
+    }
+
+    function playPickupBagSound() {
+      playTone(587.33, 'triangle', 0.09, 0, 0.14);
+      playTone(880, 'triangle', 0.14, 0.07, 0.14);
+    }
+
+    function playDeliveryCompleteSound() {
+      playTone(523.25, 'triangle', 0.09, 0, 0.15);
+      playTone(659.25, 'triangle', 0.09, 0.07, 0.15);
+      playTone(783.99, 'triangle', 0.09, 0.14, 0.15);
+      playTone(1046.5, 'triangle', 0.2, 0.21, 0.16);
+    }
+
+    function playCrashSound() {
+      playTone(145, 'sawtooth', 0.18, 0, 0.15);
+      playTone(95, 'sawtooth', 0.22, 0.06, 0.15);
+    }
+
+    function getStats() {
+      const u = saveData.upgrades;
+      return {
+        maxSpeed: 300 + (u.engine - 1) * 42,
+        fuelDrain: Math.max(0.95, 2.2 - (u.tank - 1) * 0.28),
+        maxCapacity: u.bag >= 2 ? 2 : 1,
+        tipMult: 1 + (u.bag - 1) * 0.2,
+        handoffSpeed: 0.75 + (u.fastPass - 1) * 0.35, // segundos para recibir/entregar
+        bonusTime: 16 + (u.fastPass - 1) * 3
+      };
+    }
+
+    function spawnFloatingText(text, x, y, color = '#ffffff') {
+      floatingTexts.push({ text, x, y, color, life: 1.35 });
+    }
+
+    function initTraffic() {
+      trafficCars = [];
+      const colors = ['#3a86ff', '#ffbe0b', '#8338ec', '#fb5607', '#4cc9f0', '#e63946'];
+      ROADS.forEach((ry, idx) => {
+        const dir = idx % 2 === 0 ? 1 : -1;
+        trafficCars.push({
+          x: 500 + idx * 450,
+          y: ry + (dir === 1 ? 28 : -28),
+          vx: dir * 130,
+          vy: 0,
+          dir,
+          axis: 'h',
+          speed: 125 + (idx % 2) * 20,
+          color: colors[idx % colors.length]
+        });
+      });
+      ROADS.forEach((rx, idx) => {
+        const dir = idx % 2 === 0 ? -1 : 1;
+        trafficCars.push({
+          x: rx + (dir === 1 ? -28 : 28),
+          y: 550 + idx * 420,
+          vx: 0,
+          vy: dir * 130,
+          dir,
+          axis: 'v',
+          speed: 120 + (idx % 2) * 25,
+          color: colors[(idx + 2) % colors.length]
+        });
+      });
+    }
+
+    function createOrderOffer() {
+      const usedRestIds = activeOrders.map(o => o.restaurant.id);
+      const usedCustIds = activeOrders.map(o => o.customer.id);
+
+      const availRests = RESTAURANTS.filter(r => !usedRestIds.includes(r.id));
+      const availCusts = CUSTOMER_SPOTS.filter(c => !usedCustIds.includes(c.id));
+
+      const restaurant = availRests[Math.floor(Math.random() * availRests.length)];
+      const customer = availCusts[Math.floor(Math.random() * availCusts.length)];
+
+      const d1 = Math.hypot(restaurant.x - bike.x, restaurant.y - bike.y);
+      const d2 = Math.hypot(customer.x - restaurant.x, customer.y - restaurant.y);
+      const stats = getStats();
+      const pay = Math.round((24 + (d1 + d2) * 0.015) * stats.tipMult);
+
+      incomingOffer = {
+        id: nextOrderNum++,
+        restaurant,
+        customer,
+        pay,
+        offerTimeout: 14
+      };
+      playNewOrderPing();
+      renderRiderAppDock();
+    }
+
+    function acceptIncomingOffer() {
+      if (!incomingOffer) return;
+      const stats = getStats();
+      if (activeOrders.length >= stats.maxCapacity) return;
+
+      activeOrders.push({
+        id: incomingOffer.id,
+        restaurant: incomingOffer.restaurant,
+        customer: incomingOffer.customer,
+        pay: incomingOffer.pay,
+        status: 'to_restaurant',
+        handoffProgress: 0
+      });
+
+      playPickupBagSound();
+      spawnFloatingText(`📲 Rumbo a ${incomingOffer.restaurant.name}`, bike.x, bike.y - 28, '#ff9f1c');
+      incomingOffer = null;
+      renderRiderAppDock();
+    }
+
+    function rejectIncomingOffer() {
+      if (!incomingOffer) return;
+      incomingOffer = null;
+      renderRiderAppDock();
+    }
+
+    function renderRiderAppDock() {
+      const stats = getStats();
+      bagPillEl.textContent = `🎒 ${activeOrders.length}/${stats.maxCapacity}`;
+      riderAppDockEl.innerHTML = '';
+
+      // 1. Mostrar oferta entrante si hay espacio en la mochila
+      if (incomingOffer && activeOrders.length < stats.maxCapacity) {
+        const offerDiv = document.createElement('div');
+        offerDiv.className = 'incoming-offer';
+        offerDiv.innerHTML = `
+          <div class="offer-top">
+            <span>🔔 NUEVO PEDIDO EN LA APP (#${incomingOffer.id})</span>
+            <span>💵 $${incomingOffer.pay}</span>
+          </div>
+          <div class="offer-route">
+            ${incomingOffer.restaurant.emoji} Retirar en <strong>${incomingOffer.restaurant.name}</strong> → 🏠 Entregar a <strong>${incomingOffer.customer.user}</strong>
+          </div>
+          <div class="offer-sub">📦 ${incomingOffer.restaurant.menu} · 📍 ${incomingOffer.customer.barrio}</div>
+          <div class="offer-actions">
+            <button class="btn-accept" type="button" id="acceptOfferBtn">✅ ACEPTAR PEDIDO</button>
+            <button class="btn-skip" type="button" id="skipOfferBtn">Pasar</button>
+          </div>
+        `;
+        riderAppDockEl.appendChild(offerDiv);
+        document.getElementById('acceptOfferBtn').addEventListener('click', acceptIncomingOffer);
+        document.getElementById('skipOfferBtn').addEventListener('click', rejectIncomingOffer);
+      }
+
+      // 2. Mostrar pedidos en curso
+      activeOrders.forEach(ord => {
+        const isPickupPhase = ord.status === 'to_restaurant' || ord.status === 'picking_up';
+        const card = document.createElement('div');
+        card.className = 'active-trip-card ' + (isPickupPhase ? 'step-pickup' : 'step-dropoff');
+
+        let badgeText = '';
+        let mainText = '';
+        let subText = '';
+
+        if (ord.status === 'to_restaurant') {
+          badgeText = '1. IR AL RESTAURANTE';
+          mainText = `${ord.restaurant.emoji} ${ord.restaurant.name}`;
+          subText = `Retira: ${ord.restaurant.menu} (Cliente: ${ord.customer.user})`;
+        } else if (ord.status === 'picking_up') {
+          badgeText = '👨‍🍳 RETIRANDO PEDIDO';
+          mainText = `Recibiendo bolsa en ${ord.restaurant.name}...`;
+          subText = 'Espera en el mostrador a que te entreguen el pedido';
+        } else if (ord.status === 'to_customer') {
+          badgeText = '2. ENTREGAR AL USUARIO';
+          mainText = `🏠 ${ord.customer.user} · ${ord.customer.barrio}`;
+          subText = `Lleva el pedido de ${ord.restaurant.name} hasta su puerta`;
+        } else if (ord.status === 'handing_over') {
+          badgeText = '🤝 ENTREGANDO EN MANO';
+          mainText = `Entregando pedido a ${ord.customer.user}...`;
+          subText = '¡Confirmando entrega en la app!';
+        }
+
+        const showProgress = ord.status === 'picking_up' || ord.status === 'handing_over';
+        card.innerHTML = `
+          <div class="trip-row">
+            <span class="step-badge ${isPickupPhase ? 'pickup' : 'dropoff'}">${badgeText}</span>
+            <span style="font-weight:700; font-size:0.8rem; color:#049a73;">+$${ord.pay}</span>
+          </div>
+          <div class="trip-main-text">${mainText}</div>
+          <div class="trip-sub-text">${subText}</div>
+          ${showProgress ? `<div class="handoff-bar"><div class="handoff-fill" style="width:${Math.round(ord.handoffProgress * 100)}%"></div></div>` : ''}
+        `;
+        riderAppDockEl.appendChild(card);
+      });
+    }
+
+    function startNewShift() {
+      isShiftRunning = true;
+      isPaused = false;
+      shiftTimeLeft = 110;
+      shiftDeliveries = 0;
+      shiftEarned = 0;
+      activeOrders = [];
+      incomingOffer = null;
+
+      bike.x = 1500;
+      bike.y = 900;
+      bike.vx = 0;
+      bike.vy = 0;
+      bike.angle = 0;
+      bike.fuel = 100;
+      bike.stunTimer = 0;
+
+      initTraffic();
+      createOrderOffer();
+
+      moneyValEl.textContent = saveData.money;
+      deliveredValEl.textContent = '0';
+      ratingValEl.textContent = saveData.rating.toFixed(1);
+
+      document.getElementById('startModal').classList.remove('active');
+      document.getElementById('shiftOverModal').classList.remove('active');
+      document.getElementById('garageModal').classList.remove('active');
+    }
+
+    function endShift() {
+      isShiftRunning = false;
+      persistSave();
+      document.getElementById('shiftSummaryText').innerHTML = `
+        Completaste <strong>${shiftDeliveries} entregas</strong> en tu jornada.<br>
+        Ganancia del turno: <strong>+$${shiftEarned}</strong><br>
+        Reputación Rider: <strong>⭐ ${saveData.rating.toFixed(1)}</strong> · Saldo: <strong>💵 $${saveData.money}</strong>
+      `;
+      document.getElementById('shiftOverModal').classList.add('active');
+    }
+
+    // Taller de Mejoras
+    const UPGRADES = [
+      {
+        key: 'engine',
+        icon: '🏍️',
+        name: 'Motor 250cc',
+        max: 5,
+        base: 45,
+        step: 45,
+        desc: lv => `Nivel ${lv}/5 · Mayor velocidad por las avenidas`
+      },
+      {
+        key: 'tank',
+        icon: '⛽',
+        name: 'Tanque de Reserva',
+        max: 5,
+        base: 40,
+        step: 40,
+        desc: lv => `Nivel ${lv}/5 · Menor consumo de nafta por kilómetro`
+      },
+      {
+        key: 'bag',
+        icon: '🎒',
+        name: 'Mochila Térmica Pro',
+        max: 4,
+        base: 75,
+        step: 85,
+        desc: lv => lv === 1
+          ? 'Nivel 1/4 · En Lv 2 llevas 2 pedidos simultáneos'
+          : `Nivel ${lv}/4 · 2 pedidos simultáneos + mejores propinas`
+      },
+      {
+        key: 'fastPass',
+        icon: '⚡',
+        name: 'Credencial Rider VIP',
+        max: 4,
+        base: 50,
+        step: 55,
+        desc: lv => `Nivel ${lv}/4 · Retiro más rápido en locales + más tiempo`
+      }
+    ];
+
+    function renderGarageModal() {
+      document.getElementById('garageMoneyVal').textContent = saveData.money;
+      const listEl = document.getElementById('upgradeList');
+      listEl.innerHTML = '';
+
+      UPGRADES.forEach(u => {
+        const lv = saveData.upgrades[u.key];
+        const isMax = lv >= u.max;
+        const cost = u.base + (lv - 1) * u.step;
+
+        const row = document.createElement('div');
+        row.className = 'upgrade-card';
+        row.innerHTML = `
+          <div>
+            <div class="upg-name">${u.icon} ${u.name}</div>
+            <div class="upg-desc">${u.desc(lv)}</div>
+          </div>
+          <button class="upg-btn" ${isMax || saveData.money < cost ? 'disabled' : ''}>
+            ${isMax ? 'MÁXIMO' : `$${cost}`}
+          </button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (isMax || saveData.money < cost) return;
+          saveData.money -= cost;
+          saveData.upgrades[u.key] = lv + 1;
+          persistSave();
+          moneyValEl.textContent = saveData.money;
+          playTone(740, 'triangle', 0.12, 0, 0.14);
+          renderGarageModal();
+          renderRiderAppDock();
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById('openGarageBtn').addEventListener('click', () => {
+      if (!isShiftRunning) return;
+      isPaused = true;
+      renderGarageModal();
+      document.getElementById('garageModal').classList.add('active');
+    });
+
+    document.getElementById('closeGarageBtn').addEventListener('click', () => {
+      document.getElementById('garageModal').classList.remove('active');
+      if (isShiftRunning) isPaused = false;
+    });
+
+    document.getElementById('shiftGarageBtn').addEventListener('click', () => {
+      document.getElementById('shiftOverModal').classList.remove('active');
+      renderGarageModal();
+      document.getElementById('garageModal').classList.add('active');
+    });
+
+    // Joystick táctil
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (joy.active) return;
+      const t = e.changedTouches[0];
+      joy.active = true;
+      joy.touchId = t.identifier;
+      joy.startX = t.clientX;
+      joy.startY = t.clientY;
+      joy.dx = 0;
+      joy.dy = 0;
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!joy.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joy.touchId) {
+          const rx = t.clientX - joy.startX;
+          const ry = t.clientY - joy.startY;
+          const dist = Math.hypot(rx, ry);
+          const maxR = 46;
+          if (dist > 4) {
+            const clamped = Math.min(dist, maxR) / maxR;
+            joy.dx = (rx / dist) * clamped;
+            joy.dy = (ry / dist) * clamped;
+          } else {
+            joy.dx = 0;
+            joy.dy = 0;
+          }
+        }
+      }
+    }, { passive: false });
+
+    function handleTouchEnd(e) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joy.touchId) {
+          joy.active = false;
+          joy.touchId = null;
+          joy.dx = 0;
+          joy.dy = 0;
+        }
+      }
+    }
+    canvas.addEventListener('touchend', handleTouchEnd);
+    canvas.addEventListener('touchcancel', handleTouchEnd);
+
+    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    function getLightState() {
+      const c = trafficLightTimer % 12;
+      if (c < 5) return { h: 'green', v: 'red' };
+      if (c < 6) return { h: 'yellow', v: 'red' };
+      if (c < 11) return { h: 'red', v: 'green' };
+      return { h: 'red', v: 'yellow' };
+    }
+
+    function updateSimulation(dt) {
+      if (!isShiftRunning || isPaused) return;
+
+      const stats = getStats();
+      trafficLightTimer += dt;
+
+      // Reloj del turno
+      shiftTimeLeft -= dt;
+      timeValEl.textContent = Math.max(0, Math.ceil(shiftTimeLeft));
+      timerPillEl.classList.toggle('timer-crit', shiftTimeLeft <= 15);
+      if (shiftTimeLeft <= 0) {
+        endShift();
+        return;
+      }
+
+      // Ofertas de nuevos pedidos en la App de Rider
+      if (!incomingOffer && activeOrders.length < stats.maxCapacity) {
+        createOrderOffer();
+      } else if (incomingOffer) {
+        incomingOffer.offerTimeout -= dt;
+        if (incomingOffer.offerTimeout <= 0) {
+          // Generar otra oferta si no aceptó a tiempo
+          incomingOffer = null;
+          createOrderOffer();
+        }
+      }
+
+      // Control moto
+      let ix = joy.dx;
+      let iy = joy.dy;
+      if (keys['arrowleft'] || keys['a']) ix -= 1;
+      if (keys['arrowright'] || keys['d']) ix += 1;
+      if (keys['arrowup'] || keys['w']) iy -= 1;
+      if (keys['arrowdown'] || keys['s']) iy += 1;
+      const mag = Math.min(1, Math.hypot(ix, iy));
+      if (mag > 0.05) {
+        const norm = Math.hypot(ix, iy);
+        ix = (ix / norm) * mag;
+        iy = (iy / norm) * mag;
+      }
+
+      if (bike.stunTimer > 0) {
+        bike.stunTimer -= dt;
+        ix *= 0.25;
+        iy *= 0.25;
+      }
+      if (bike.refuelCooldown > 0) bike.refuelCooldown -= dt;
+
+      const hasFuel = bike.fuel > 0;
+      const topSpeed = hasFuel ? stats.maxSpeed : 100;
+      bike.vx += (ix * topSpeed - bike.vx) * Math.min(1, dt * 6.5);
+      bike.vy += (iy * topSpeed - bike.vy) * Math.min(1, dt * 6.5);
+
+      const speed = Math.hypot(bike.vx, bike.vy);
+      if (speed > 12) {
+        bike.angle = Math.atan2(bike.vy, bike.vx);
+        if (hasFuel) {
+          bike.fuel = Math.max(0, bike.fuel - stats.fuelDrain * (speed / stats.maxSpeed) * dt);
+        }
+        if (Math.random() < 0.32) {
+          particles.push({
+            x: bike.x - Math.cos(bike.angle) * 18,
+            y: bike.y - Math.sin(bike.angle) * 18,
+            vx: -Math.cos(bike.angle) * 24,
+            vy: -Math.sin(bike.angle) * 24,
+            life: 0.42
+          });
+        }
+      }
+
+      bike.x += bike.vx * dt;
+      bike.y += bike.vy * dt;
+
+      bike.x = Math.max(240, Math.min(WORLD_SIZE - 240, bike.x));
+      bike.y = Math.max(240, Math.min(WORLD_SIZE - 240, bike.y));
+
+      // Colisión suave con edificios
+      const bikeR = 16;
+      for (const b of CITY_BLOCKS) {
+        const cx = Math.max(b.x, Math.min(bike.x, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(bike.y, b.y + b.h));
+        const dx = bike.x - cx;
+        const dy = bike.y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < bikeR) {
+          if (dist > 0.001) {
+            bike.x += (dx / dist) * (bikeR - dist);
+            bike.y += (dy / dist) * (bikeR - dist);
+          } else {
+            bike.y = b.y - bikeR;
+          }
+          bike.vx *= 0.6;
+          bike.vy *= 0.6;
+        }
+      }
+
+      // Actualizar nafta HUD
+      const fuelPct = Math.round(bike.fuel);
+      fuelFillEl.style.width = `${fuelPct}%`;
+      fuelPctTextEl.textContent = `${fuelPct}%`;
+      fuelFillEl.classList.toggle('low', fuelPct <= 25);
+
+      // Gasolineras
+      for (const gs of GAS_STATIONS) {
+        if (Math.hypot(bike.x - gs.x, bike.y - gs.y) <= 46 && bike.fuel < 90 && bike.refuelCooldown <= 0) {
+          if (saveData.money >= 15) {
+            saveData.money -= 15;
+            bike.fuel = 100;
+            bike.refuelCooldown = 2.0;
+            moneyValEl.textContent = saveData.money;
+            persistSave();
+            playTone(540, 'sine', 0.14, 0, 0.13);
+            spawnFloatingText('⛽ ¡Tanque lleno! (-$15)', bike.x, bike.y - 28, '#06d6a0');
+          } else if (bike.fuel < 22) {
+            bike.fuel = 45;
+            bike.refuelCooldown = 3.0;
+            spawnFloatingText('⛽ Reserva de emergencia gratis', bike.x, bike.y - 28, '#ffd166');
+          }
+        }
+      }
+
+      // Taller en el mapa
+      if (Math.hypot(bike.x - GARAGE_SPOT.x, bike.y - GARAGE_SPOT.y) <= 46 && speed < 45 && !isPaused) {
+        bike.vx = 0;
+        bike.vy = 0;
+        isPaused = true;
+        renderGarageModal();
+        document.getElementById('garageModal').classList.add('active');
+      }
+
+      // =====================================================================
+      // LÓGICA REAL DE RIDER: RETIRO EN RESTAURANTE -> ENTREGA AL USUARIO
+      // =====================================================================
+      let needUiRefresh = false;
+
+      for (let i = activeOrders.length - 1; i >= 0; i--) {
+        const ord = activeOrders[i];
+
+        if (ord.status === 'to_restaurant' || ord.status === 'picking_up') {
+          const dRest = Math.hypot(bike.x - ord.restaurant.x, bike.y - ord.restaurant.y);
+          if (dRest <= 48 && speed < 140) {
+            ord.status = 'picking_up';
+            ord.handoffProgress += dt * stats.handoffSpeed;
+            needUiRefresh = true;
+
+            if (ord.handoffProgress >= 1) {
+              ord.status = 'to_customer';
+              ord.handoffProgress = 0;
+              playPickupBagSound();
+              spawnFloatingText(`🛍️ ¡Pedido de ${ord.restaurant.name} retirado!`, ord.restaurant.x, ord.restaurant.y - 28, '#06d6a0');
+            }
+          } else if (ord.status === 'picking_up') {
+            ord.status = 'to_restaurant';
+            ord.handoffProgress = 0;
+            needUiRefresh = true;
+          }
+        } else if (ord.status === 'to_customer' || ord.status === 'handing_over') {
+          const dCust = Math.hypot(bike.x - ord.customer.x, bike.y - ord.customer.y);
+          if (dCust <= 48 && speed < 140) {
+            ord.status = 'handing_over';
+            ord.handoffProgress += dt * (stats.handoffSpeed * 1.35);
+            needUiRefresh = true;
+
+            if (ord.handoffProgress >= 1) {
+              // Entrega completada al usuario
+              saveData.money += ord.pay;
+              saveData.totalDeliveries++;
+              saveData.rating = Math.min(5.0, saveData.rating + 0.02);
+              shiftDeliveries++;
+              shiftEarned += ord.pay;
+              shiftTimeLeft = Math.min(130, shiftTimeLeft + stats.bonusTime);
+
+              moneyValEl.textContent = saveData.money;
+              deliveredValEl.textContent = shiftDeliveries;
+              ratingValEl.textContent = saveData.rating.toFixed(1);
+              persistSave();
+              playDeliveryCompleteSound();
+
+              spawnFloatingText(`⭐⭐⭐⭐⭐ +$${ord.pay} (+${stats.bonusTime}s)`, ord.customer.x, ord.customer.y - 32, '#06d6a0');
+              activeOrders.splice(i, 1);
+              needUiRefresh = true;
+            }
+          } else if (ord.status === 'handing_over') {
+            ord.status = 'to_customer';
+            ord.handoffProgress = 0;
+            needUiRefresh = true;
+          }
+        }
+      }
+
+      if (needUiRefresh) renderRiderAppDock();
+
+      // Tráfico
+      const lights = getLightState();
+      trafficCars.forEach(car => {
+        let brake = false;
+        for (const inter of ROADS) {
+          if (car.axis === 'h' && lights.h !== 'green') {
+            const dist = (inter - car.dir * 92) - car.x;
+            if (car.dir === 1 && dist > 0 && dist < 72) brake = true;
+            if (car.dir === -1 && dist < 0 && dist > -72) brake = true;
+          }
+          if (car.axis === 'v' && lights.v !== 'green') {
+            const dist = (inter - car.dir * 92) - car.y;
+            if (car.dir === 1 && dist > 0 && dist < 72) brake = true;
+            if (car.dir === -1 && dist < 0 && dist > -72) brake = true;
+          }
+        }
+        const dBike = Math.hypot(bike.x - car.x, bike.y - car.y);
+        if (dBike < 76) brake = true;
+
+        const targetSpd = brake ? 0 : car.speed;
+        if (car.axis === 'h') {
+          car.vx += (car.dir * targetSpd - car.vx) * Math.min(1, dt * 5);
+          car.x += car.vx * dt;
+          if (car.x > WORLD_SIZE - 180) car.x = 180;
+          if (car.x < 180) car.x = WORLD_SIZE - 180;
+        } else {
+          car.vy += (car.dir * targetSpd - car.vy) * Math.min(1, dt * 5);
+          car.y += car.vy * dt;
+          if (car.y > WORLD_SIZE - 180) car.y = 180;
+          if (car.y < 180) car.y = WORLD_SIZE - 180;
+        }
+
+        if (dBike < 34 && bike.stunTimer <= 0) {
+          const ang = Math.atan2(bike.y - car.y, bike.x - car.x);
+          bike.vx = Math.cos(ang) * 250;
+          bike.vy = Math.sin(ang) * 250;
+          bike.stunTimer = 0.6;
+          shiftTimeLeft = Math.max(1, shiftTimeLeft - 3);
+          playCrashSound();
+          spawnFloatingText('💥 ¡Precaución! -3s', bike.x, bike.y - 26, '#ff4d6d');
+        }
+      });
+    }
+
+    // =========================================================================
+    // DIBUJO DE LA CIUDAD, LOS 20 RESTAURANTES Y LAS ENTREGAS
+    // =========================================================================
+    function drawWorld(w, h) {
+      const camX = bike.x - w / 2;
+      const camY = bike.y - h / 2;
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // Fondo urbano
+      ctx.fillStyle = '#3a405a';
+      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+      // Avenidas
+      ctx.fillStyle = '#2b2d42';
+      for (const r of ROADS) {
+        ctx.fillRect(210, r - ROAD_HALF, WORLD_SIZE - 420, ROAD_HALF * 2);
+        ctx.fillRect(r - ROAD_HALF, 210, ROAD_HALF * 2, WORLD_SIZE - 420);
+      }
+
+      // Líneas amarillas
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([18, 16]);
+      for (const r of ROADS) {
+        ctx.beginPath();
+        ctx.moveTo(220, r);
+        ctx.lineTo(WORLD_SIZE - 220, r);
+        ctx.moveTo(r, 220);
+        ctx.lineTo(r, WORLD_SIZE - 220);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Manzanas
+      for (const b of CITY_BLOCKS) {
+        ctx.fillStyle = '#ced4da';
+        ctx.beginPath();
+        ctx.roundRect(b.x - 18, b.y - 18, b.w + 36, b.h + 36, 18);
+        ctx.fill();
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 14);
+        ctx.fill();
+
+        if (b.isPark) {
+          const trees = [
+            [b.x + 90, b.y + 100], [b.x + 330, b.y + 100],
+            [b.x + 90, b.y + 320], [b.x + 330, b.y + 320],
+            [b.x + 210, b.y + 210]
+          ];
+          for (const [tx, ty] of trees) {
+            ctx.fillStyle = '#2d6a4f';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#52b788';
+            ctx.beginPath();
+            ctx.arc(tx - 5, ty - 5, 18, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          ctx.beginPath();
+          ctx.roundRect(b.x + 24, b.y + 24, b.w - 48, b.h - 48, 10);
+          ctx.fill();
+        }
+      }
+
+      const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 170);
+
+      // Dibujar los 20 Restaurantes
+      RESTAURANTS.forEach(rest => {
+        const activeOrd = activeOrders.find(o => o.restaurant.id === rest.id && (o.status === 'to_restaurant' || o.status === 'picking_up'));
+        const isOffered = incomingOffer && incomingOffer.restaurant.id === rest.id;
+
+        // Zona de retiro en la calle frente al local
+        if (activeOrd || isOffered) {
+          ctx.fillStyle = activeOrd ? `rgba(255, 159, 28, ${0.25 + pulse * 0.25})` : 'rgba(250, 0, 80, 0.2)';
+          ctx.strokeStyle = activeOrd ? '#ff9f1c' : '#fa0050';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(rest.x, rest.y, 42 + (activeOrd ? pulse * 6 : 0), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Fachada y cartel del restaurante
+        ctx.save();
+        ctx.translate(rest.storeX, rest.storeY);
+
+        ctx.fillStyle = rest.color;
+        ctx.strokeStyle = rest.accent;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-54, -18, 108, 36, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Encargado del restaurante en la puerta entregando el pedido
+        ctx.fillStyle = '#ffd6ba';
+        ctx.beginPath();
+        ctx.arc(0, rest.side === 'top' ? -24 : (rest.side === 'bottom' ? 24 : 0), 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nombre e ícono del restaurante
+        ctx.fillStyle = rest.accent;
+        ctx.font = '700 10px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${rest.emoji} ${rest.name}`, 0, 0);
+
+        ctx.restore();
+      });
+
+      // Dibujar Casas de los Usuarios (Clientes)
+      CUSTOMER_SPOTS.forEach(cust => {
+        const activeDrop = activeOrders.find(o => o.customer.id === cust.id && (o.status === 'to_customer' || o.status === 'handing_over'));
+
+        if (activeDrop) {
+          ctx.fillStyle = `rgba(6, 214, 160, ${0.24 + pulse * 0.28})`;
+          ctx.strokeStyle = '#06d6a0';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(cust.x, cust.y, 44 + pulse * 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(cust.storeX, cust.storeY);
+        ctx.fillStyle = activeDrop ? '#06d6a0' : '#ffffff';
+        ctx.strokeStyle = activeDrop ? '#ffffff' : '#ced4da';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-38, -14, 76, 28, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = activeDrop ? '#ffffff' : '#4a1525';
+        ctx.font = '700 9.5px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${activeDrop ? '📍' : '🏠'} ${cust.user}`, 0, 0);
+        ctx.restore();
+      });
+
+      // Gasolineras y Taller
+      GAS_STATIONS.forEach(gs => drawServiceCircle(gs.x, gs.y, '#ff9f1c', '⛽ NAFTA'));
+      drawServiceCircle(GARAGE_SPOT.x, GARAGE_SPOT.y, '#3a86ff', '🔧 TALLER');
+
+      // Autos
+      trafficCars.forEach(car => {
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        if (car.axis === 'v') ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = car.color;
+        ctx.beginPath();
+        ctx.roundRect(-22, -13, 44, 26, 6);
+        ctx.fill();
+        ctx.fillStyle = '#2b2d42';
+        ctx.fillRect(4, -10, 9, 20);
+        ctx.fillRect(-15, -10, 6, 20);
+        ctx.restore();
+      });
+
+      // Semáforos
+      const lights = getLightState();
+      [900, 1500, 2100].forEach(ix => {
+        [900, 1500, 2100].forEach(iy => {
+          drawLight(ix - 80, iy - 80, lights.h);
+          drawLight(ix + 80, iy + 80, lights.v);
+        });
+      });
+
+      // Partículas
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * 0.016;
+        p.y += p.vy * 0.016;
+        p.life -= 0.016;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255,255,255,${p.life})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Moto del Rider
+      drawRiderBike();
+
+      // Flechas GPS
+      drawGpsArrows();
+
+      // Textos flotantes
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.6;
+        ft.life -= 0.016;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = '700 13px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#1b1d2a';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Minimapa
+      drawMinimap(w);
+
+      // Joystick visual
+      if (joy.active) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillStyle = 'rgba(250,0,80,0.18)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(joy.startX, joy.startY, 46, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fa0050';
+        ctx.beginPath();
+        ctx.arc(joy.startX + joy.dx * 46, joy.startY + joy.dy * 46, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawServiceCircle(x, y, color, text) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color + '33';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawLight(x, y, state) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.roundRect(-6, -12, 12, 24, 3);
+      ctx.fill();
+      ctx.fillStyle = state === 'red' ? '#ff1744' : '#4a151b';
+      ctx.beginPath(); ctx.arc(0, -6, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = state === 'yellow' ? '#ffd166' : '#4a3f1b';
+      ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = state === 'green' ? '#06d6a0' : '#133c32';
+      ctx.beginPath(); ctx.arc(0, 6, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRiderBike() {
+      ctx.save();
+      ctx.translate(bike.x, bike.y);
+      ctx.rotate(bike.angle);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 22, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#111';
+      ctx.fillRect(10, -4, 10, 8);
+      ctx.fillRect(-20, -4, 10, 8);
+
+      ctx.fillStyle = '#fa0050';
+      ctx.beginPath();
+      ctx.roundRect(-14, -7, 28, 14, 6);
+      ctx.fill();
+
+      const carryingFood = activeOrders.some(o => o.status === 'to_customer' || o.status === 'handing_over');
+      ctx.fillStyle = carryingFood ? '#06d6a0' : '#d90045';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-21, -10, 15, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(1, 0, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fa0050';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawGpsArrows() {
+      const targets = [];
+
+      if (bike.fuel <= 25) {
+        let nearestGs = GAS_STATIONS[0];
+        if (Math.hypot(GAS_STATIONS[1].x - bike.x, GAS_STATIONS[1].y - bike.y) < Math.hypot(nearestGs.x - bike.x, nearestGs.y - bike.y)) {
+          nearestGs = GAS_STATIONS[1];
+        }
+        targets.push({ x: nearestGs.x, y: nearestGs.y, color: '#ffd166' });
+      }
+
+      activeOrders.forEach(ord => {
+        if (ord.status === 'to_restaurant' || ord.status === 'picking_up') {
+          targets.push({ x: ord.restaurant.x, y: ord.restaurant.y, color: '#ff9f1c' });
+        } else {
+          targets.push({ x: ord.customer.x, y: ord.customer.y, color: '#06d6a0' });
+        }
+      });
+
+      if (targets.length === 0 && incomingOffer) {
+        targets.push({ x: incomingOffer.restaurant.x, y: incomingOffer.restaurant.y, color: '#fa0050' });
+      }
+
+      targets.forEach(t => {
+        const dist = Math.hypot(t.x - bike.x, t.y - bike.y);
+        if (dist < 60) return;
+        const ang = Math.atan2(t.y - bike.y, t.x - bike.x);
+        const ax = bike.x + Math.cos(ang) * 52;
+        const ay = bike.y + Math.sin(ang) * 52;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = t.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-7, -8);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-7, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawMinimap(screenW) {
+      const size = 94;
+      const mx = screenW - size - 10;
+      const my = 54;
+      const scale = size / WORLD_SIZE;
+
+      ctx.save();
+      ctx.translate(mx, my);
+
+      ctx.fillStyle = 'rgba(27, 29, 42, 0.86)';
+      ctx.strokeStyle = '#ffd1df';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+      ctx.lineWidth = 2.5;
+      ROADS.forEach(r => {
+        const p = r * scale;
+        ctx.beginPath();
+        ctx.moveTo(6, p); ctx.lineTo(size - 6, p);
+        ctx.moveTo(p, 6); ctx.lineTo(p, size - 6);
+        ctx.stroke();
+      });
+
+      // Puntos de los 20 restaurantes
+      RESTAURANTS.forEach(r => {
+        ctx.fillStyle = 'rgba(250, 0, 80, 0.55)';
+        ctx.beginPath();
+        ctx.arc(r.x * scale, r.y * scale, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Destinos activos
+      activeOrders.forEach(ord => {
+        const isPick = ord.status === 'to_restaurant' || ord.status === 'picking_up';
+        const pt = isPick ? ord.restaurant : ord.customer;
+        ctx.fillStyle = isPick ? '#ff9f1c' : '#06d6a0';
+        ctx.beginPath();
+        ctx.arc(pt.x * scale, pt.y * scale, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Rider
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bike.x * scale, bike.y * scale, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function mainLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+
+      updateSimulation(dt);
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      drawWorld(w, h);
+      ctx.restore();
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('startShiftBtn').addEventListener('click', startNewShift);
+    document.getElementById('newShiftBtn').addEventListener('click', startNewShift);
+
+    moneyValEl.textContent = saveData.money;
+    ratingValEl.textContent = saveData.rating.toFixed(1);
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
